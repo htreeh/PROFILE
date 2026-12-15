@@ -59,6 +59,12 @@ button{font:inherit;cursor:pointer;border:0}
 .fill{position:absolute;left:0;top:0;bottom:0;background:#000;border-radius:18px;display:flex;align-items:center;justify-content:flex-end;padding-right:15px;color:#fff;font-weight:700;font-size:14px}
 .foot{text-align:right;padding:0 42px;font-size:12px;color:#222}
 
+/* 필수 입력 경고 */
+.c.miss{outline:3px solid #e53935;outline-offset:2px;animation:blink .8s ease-in-out 3}
+@keyframes blink{50%{outline-color:rgba(229,57,53,.15)}}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);max-width:calc(100% - 32px);background:#e53935;color:#fff;font-weight:700;font-size:14px;line-height:1.5;padding:12px 22px;border-radius:22px;box-shadow:0 8px 28px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:20;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
 /* 팝업(말풍선) */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .hidden{display:none}
@@ -93,6 +99,8 @@ textarea.mi{min-height:150px;resize:vertical}
   </div>
 </div>
 
+<div id="toast" role="alert"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
@@ -111,7 +119,7 @@ const AREAS = [
   { id:'traits',  label:'특징 / 특이사항', type:'area' },
   { id:'persona', label:'성격 / 성향',     type:'area' },
 ];
-const GAUGES = ['재력','친화력','친구수','가족과의 친밀도','자존심','자존감',
+const GAUGES = ['평균 호감도','친화력','친구수','가족과의 친밀도','자존심','자존감',
                 '평균 호감도','감정 표현','애교','스킨십','연애경험','다친경험','더위VS추위'];
 const FOOTER = '@EEI';
 const SHOW_GAUGE_NUMBER = false;   // 게이지 막대 안에 숫자 표시 (true / false)
@@ -142,6 +150,21 @@ function clickable(e, fn){
   return e;
 }
 
+/* ----- 필수 입력 검사 ----- */
+let showMiss = false, toastTimer;
+function missingIds(){
+  const ids = ['title', 'photo'];
+  INFO.forEach(r => ids.push(r.left.id, r.right.id));
+  AREAS.forEach(a => ids.push(a.id));
+  GAUGES.forEach((_, i) => ids.push('g' + i));
+  return ids.filter(id => !data[id]);
+}
+function mark(e, id){ if (showMiss && !data[id]) e.classList.add('miss'); return e; }
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 4500);
+}
+
 /* ----- 렌더 ----- */
 function pill(f, tone){
   const v = data[f.id];
@@ -149,16 +172,17 @@ function pill(f, tone){
   const hide = v && (tone === 'k' ? HIDE_LABEL_LEFT : HIDE_LABEL_RIGHT);
   if (!hide) p.append(el('span', 'lbl', f.label));
   if (v) p.append(el('span', 'val', v));
-  return clickable(p, () => editText(f));
+  return mark(clickable(p, () => editText(f)), f.id);
 }
 
 function render(){
+  if (showMiss && !missingIds().length){ showMiss = false; $('toast').classList.remove('on'); }
   sheet.replaceChildren();
 
   const head = el('div', 'head');
   head.append(el('span', null, 'PROFILE'));
   const nm = el('span', null, (data.title || 'OOO') + '.');
-  clickable(nm, () => editText({ id:'title', label:'이름 (제목)', ph:'OOO' }));
+  mark(clickable(nm, () => editText({ id:'title', label:'이름 (제목)', ph:'OOO' })), 'title');
   head.append(nm);
   sheet.append(head);
 
@@ -168,7 +192,7 @@ function render(){
   const photo = el('div', 'photo');
   if (data.photo) photo.style.backgroundImage = `url(${data.photo})`;
   else photo.append(el('span', 'hint', '사진 추가'));
-  top.append(clickable(photo, editPhoto));
+  top.append(mark(clickable(photo, editPhoto), 'photo'));
 
   const info = el('div', 'info');
   INFO.forEach(row => {
@@ -185,7 +209,7 @@ function render(){
     const b = el('div', 'box');
     const v = data[f.id];
     b.append(v ? el('div', 'txt', v) : el('div', 'hint', '눌러서 입력하세요'));
-    sec.append(clickable(b, () => editText(f)));
+    sec.append(mark(clickable(b, () => editText(f)), f.id));
     body.append(sec);
   });
 
@@ -204,7 +228,7 @@ function render(){
       if (SHOW_GAUGE_NUMBER) fl.append(el('span', null, String(v)));
       bar.append(fl);
     }
-    clickable(bar, () => editGauge(i, label));
+    mark(clickable(bar, () => editGauge(i, label)), 'g' + i);
     row.append(bar);
     g.append(row);
   });
@@ -312,12 +336,20 @@ function readPhoto(f){
 /* ----- 초기화 / PDF ----- */
 $('resetBtn').onclick = () => {
   if (!confirm('입력한 내용을 전부 지울까요?')) return;
-  data = {};
+  data = {}; showMiss = false;
   try { localStorage.removeItem(STORE); } catch (e) {}
   render();
 };
 
 $('pdfBtn').onclick = async () => {
+  const miss = missingIds();
+  if (miss.length){
+    showMiss = true; render();
+    toast(`필수 입력창을 적지 않았습니다. 빨간 표시된 칸을 모두 채워 주세요 (${miss.length}곳)`);
+    const first = sheet.querySelector('.miss');
+    if (first) first.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
   const b = $('pdfBtn');
   b.disabled = true; b.textContent = '만드는 중…';
   sheet.classList.add('exporting');
