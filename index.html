@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROFILE</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#f1f1f1;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+
+/* 툴바 (PDF에는 들어가지 않음) */
+#toolbar{margin:16px auto 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#777}
+#toolbar .btns{display:flex;gap:8px;flex:none}
+.btn{height:34px;padding:0 16px;border-radius:17px;font-weight:700;font-size:13px}
+.btn.dark{background:#000;color:#fff}
+.btn.light{background:#ddd;color:#333}
+.btn:disabled{opacity:.5;cursor:wait}
+
+/* 시트 (디자인 폭 1000px, 화면에 맞춰 축소) */
+#box{margin:0 auto 40px;overflow:hidden}
+#sheet{width:1000px;background:#fff;transform-origin:top left;padding:27px 0 36px}
+.c{cursor:pointer}
+.c:hover{outline:2px solid #888;outline-offset:2px}
+.c:focus-visible{outline:2px solid #06f;outline-offset:2px}
+.exporting .c:hover,.exporting .c:focus-visible{outline:none}
+.exporting .hint{visibility:hidden}
+
+.head{min-width:500px;width:fit-content;max-width:100%;height:69px;background:#000;color:#fff;border-radius:0 14px 14px 0;display:flex;align-items:center;gap:48px;padding:0 50px 0 58px;font-size:34px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.body{padding:0 58px}
+.top{display:flex;gap:30px;align-items:flex-start;margin-top:43px}
+.photo{flex:none;width:190px;height:176px;border-radius:14px;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:13px}
+.photo .hint{color:#777}
+
+.info{flex:1;min-width:0;margin-top:12px;display:grid;grid-template-columns:fit-content(320px) 1fr;row-gap:10px;align-items:start}
+.lc{min-width:211px;padding-right:20px}
+.pill{border-radius:16px;min-height:29px;padding:6px 16px;display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:17px;font-weight:700}
+.pill .lbl{white-space:nowrap}
+.pill .val{font-weight:500;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pill.k{background:#000;color:#fff;width:fit-content;max-width:300px}
+.pill.k.filled .lbl{opacity:.55}
+.pill.g{background:#ddd;color:#222;width:100%}
+.pill.g .lbl{color:#444}
+.pill.g.filled .lbl{color:#777}
+
+.top+.sec{margin-top:58px}
+.sec{margin-top:23px}
+.tag{display:inline-block;height:30px;line-height:30px;padding:0 20px;border-radius:15px;background:#000;color:#fff;font-weight:700;font-size:14px;margin:0 0 9px 3px}
+.box{background:#ddd;border-radius:28px;min-height:158px;padding:20px 28px;font-size:16px;line-height:1.55;color:#333}
+.box .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{color:#999}
+
+.gauges{margin-top:55px}
+.scale{margin-left:141px;padding:0 6px;display:flex;justify-content:space-between;font-size:15px;margin-bottom:8px}
+.grow{display:flex;align-items:center;height:35px;margin-bottom:31px}
+.glabel{flex:none;width:124px;height:35px;border-radius:18px;background:#000;color:#fff;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.bar{flex:1;margin-left:17px;height:35px;border-radius:18px;background:#e5e5e5;overflow:hidden;position:relative}
+.fill{position:absolute;left:0;top:0;bottom:0;background:#000;border-radius:18px;display:flex;align-items:center;justify-content:flex-end;padding-right:15px;color:#fff;font-weight:700;font-size:14px}
+.foot{text-align:right;padding:0 42px;font-size:12px;color:#222}
+
+/* 팝업(말풍선) */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.hidden{display:none}
+.bubble{background:#fff;border-radius:28px;padding:22px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.mtag{display:inline-block;background:#000;color:#fff;font-weight:700;font-size:13px;padding:7px 18px;border-radius:16px;margin-bottom:12px}
+.mi{width:100%;border:0;background:#eee;border-radius:18px;padding:12px 16px;font:inherit;font-size:16px;line-height:1.5;outline:0}
+textarea.mi{min-height:150px;resize:vertical}
+.mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.num{height:44px;border-radius:22px;background:#eee;font-weight:700;font-size:16px}
+.num.on{background:#000;color:#fff}
+.cap{display:flex;justify-content:space-between;font-size:12px;color:#888;margin-top:8px;padding:0 6px}
+.note{font-size:13px;color:#777;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <span>칸을 눌러서 입력 · 이 브라우저에만 저장돼요</span>
+  <div class="btns">
+    <button class="btn light" id="resetBtn">초기화</button>
+    <button class="btn dark" id="pdfBtn">PDF로 내보내기</button>
+  </div>
+</div>
+<div id="box"><div id="sheet"></div></div>
+
+<div id="modal" class="modal hidden">
+  <div class="bubble">
+    <div class="mtag" id="mTag"></div>
+    <div id="mBody"></div>
+    <div class="mbtns" id="mBtns"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+/* ===== 항목 설정: 여기만 고치면 폼이 바뀝니다 ===== */
+const INFO = [
+  { left:  { id:'name',   label:'이름 / 성별' },
+    right: { id:'hand',   label:'왼/오른손잡이' } },
+  { left:  { id:'birth',  label:'생년월일 / mbti' },
+    right: { id:'hobby',  label:'취미' } },
+  { left:  { id:'family', label:'가족관계' },
+    right: { id:'like',   label:'좋아하는 것' } },
+  { left:  { id:'race',   label:'종족' },
+    right: { id:'dislike',label:'싫어하는 것' } },
+];
+const AREAS = [
+  { id:'traits',  label:'특징 / 특이사항', type:'area' },
+  { id:'persona', label:'성격 / 성향',     type:'area' },
+];
+const GAUGES = ['재력','친화력','친구수','가족과의 친밀도','자존심','자존감',
+                '평균 호감도','감정 표현','애교','스킨십','연애경험','다친경험','더위VS추위'];
+const FOOTER = '@EEI';
+const SHOW_GAUGE_NUMBER = false;   // 게이지 막대 안에 숫자 표시 (true / false)
+const HIDE_LABEL_LEFT   = false;   // 왼쪽 검정 칸: 입력하면 "이름 / 성별" 글자를 숨기고 값만 표시
+const HIDE_LABEL_RIGHT  = false;   // 오른쪽 회색 칸: 입력하면 "취미" 같은 글자를 숨기고 값만 표시
+/* ================================================= */
+
+const STORE = 'profile-form-v1';
+let data = {};
+try { data = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) {}
+function persist(){
+  try { localStorage.setItem(STORE, JSON.stringify(data)); }
+  catch (e) { alert('저장 공간이 부족해요. 사진이 너무 클 수 있어요.'); }
+}
+
+const $ = id => document.getElementById(id);
+const sheet = $('sheet'), box = $('box'), toolbar = $('toolbar');
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function clickable(e, fn){
+  e.classList.add('c'); e.tabIndex = 0; e.setAttribute('role','button');
+  e.onclick = fn;
+  e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } };
+  return e;
+}
+
+/* ----- 렌더 ----- */
+function pill(f, tone){
+  const v = data[f.id];
+  const p = el('div', 'pill ' + tone + (v ? ' filled' : ''));
+  const hide = v && (tone === 'k' ? HIDE_LABEL_LEFT : HIDE_LABEL_RIGHT);
+  if (!hide) p.append(el('span', 'lbl', f.label));
+  if (v) p.append(el('span', 'val', v));
+  return clickable(p, () => editText(f));
+}
+
+function render(){
+  sheet.replaceChildren();
+
+  const head = el('div', 'head');
+  head.append(el('span', null, 'PROFILE'));
+  const nm = el('span', null, (data.title || 'OOO') + '.');
+  clickable(nm, () => editText({ id:'title', label:'이름 (제목)', ph:'OOO' }));
+  head.append(nm);
+  sheet.append(head);
+
+  const body = el('div', 'body');
+
+  const top = el('div', 'top');
+  const photo = el('div', 'photo');
+  if (data.photo) photo.style.backgroundImage = `url(${data.photo})`;
+  else photo.append(el('span', 'hint', '사진 추가'));
+  top.append(clickable(photo, editPhoto));
+
+  const info = el('div', 'info');
+  INFO.forEach(row => {
+    const lc = el('div', 'lc');
+    lc.append(pill(row.left, 'k'));
+    info.append(lc, pill(row.right, 'g'));
+  });
+  top.append(info);
+  body.append(top);
+
+  AREAS.forEach(f => {
+    const sec = el('div', 'sec');
+    sec.append(el('div', 'tag', f.label));
+    const b = el('div', 'box');
+    const v = data[f.id];
+    b.append(v ? el('div', 'txt', v) : el('div', 'hint', '눌러서 입력하세요'));
+    sec.append(clickable(b, () => editText(f)));
+    body.append(sec);
+  });
+
+  const g = el('div', 'gauges');
+  const sc = el('div', 'scale');
+  sc.append(el('span', null, '낮음'), el('span', null, '높음'));
+  g.append(sc);
+  GAUGES.forEach((label, i) => {
+    const row = el('div', 'grow');
+    row.append(el('div', 'glabel', label));
+    const bar = el('div', 'bar');
+    const v = data['g' + i];
+    if (v) {
+      const fl = el('div', 'fill');
+      fl.style.width = v * 10 + '%';
+      if (SHOW_GAUGE_NUMBER) fl.append(el('span', null, String(v)));
+      bar.append(fl);
+    }
+    clickable(bar, () => editGauge(i, label));
+    row.append(bar);
+    g.append(row);
+  });
+  body.append(g);
+  sheet.append(body);
+
+  sheet.append(el('div', 'foot', FOOTER));
+  fit();
+}
+
+/* 화면 폭에 맞춰 축소 (PDF는 항상 원본 크기로 저장) */
+function fit(){
+  const s = Math.min(1, (document.documentElement.clientWidth - 24) / 1000);
+  sheet.style.transform = `scale(${s})`;
+  box.style.width = 1000 * s + 'px';
+  box.style.height = sheet.offsetHeight * s + 'px';
+  toolbar.style.width = 1000 * s + 'px';
+}
+window.addEventListener('resize', fit);
+
+/* ----- 팝업 ----- */
+const modal = $('modal'), mTag = $('mTag'), mBody = $('mBody'), mBtns = $('mBtns');
+function openModal(tag){
+  mTag.textContent = tag;
+  mBody.replaceChildren(); mBtns.replaceChildren();
+  modal.classList.remove('hidden');
+}
+function closeModal(){ modal.classList.add('hidden'); }
+modal.addEventListener('mousedown', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+function btn(label, cls, fn){ const b = el('button', 'btn ' + cls, label); b.onclick = fn; return b; }
+
+function editText(f){
+  openModal(f.label);
+  const area = f.type === 'area';
+  const inp = el(area ? 'textarea' : 'input', 'mi');
+  if (!area) inp.type = 'text';
+  inp.value = data[f.id] || '';
+  inp.placeholder = f.ph || '입력하세요';
+  inp.maxLength = area ? 800 : 60;
+  const ok = () => {
+    const v = inp.value.trim();
+    if (v) data[f.id] = v; else delete data[f.id];
+    persist(); closeModal(); render();
+  };
+  inp.onkeydown = e => {
+    if (e.isComposing) return; // 한글 입력 중 Enter 방지
+    if (e.key === 'Enter' && (!area || e.ctrlKey || e.metaKey)) { e.preventDefault(); ok(); }
+  };
+  mBody.append(inp);
+  mBtns.append(
+    btn('지우기', 'light', () => { inp.value = ''; ok(); }),
+    btn('취소', 'light', closeModal),
+    btn('저장', 'dark', ok)
+  );
+  inp.focus();
+  if (!area) inp.select();
+}
+
+function editGauge(i, label){
+  openModal(label);
+  const cur = data['g' + i];
+  const nums = el('div', 'nums');
+  for (let n = 1; n <= 10; n++){
+    const b = el('button', 'num' + (cur === n ? ' on' : ''), String(n));
+    b.onclick = () => { data['g' + i] = n; persist(); closeModal(); render(); };
+    nums.append(b);
+  }
+  const cap = el('div', 'cap');
+  cap.append(el('span', null, '낮음'), el('span', null, '높음'));
+  mBody.append(nums, cap);
+  mBtns.append(
+    btn('지우기', 'light', () => { delete data['g' + i]; persist(); closeModal(); render(); }),
+    btn('닫기', 'light', closeModal)
+  );
+}
+
+function editPhoto(){
+  openModal('사진');
+  const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  file.onchange = () => readPhoto(file.files[0]);
+  mBody.append(el('p', 'note', '사각형 칸에 맞춰 가운데 기준으로 잘려서 들어가요.'), file);
+  mBtns.append(
+    btn('지우기', 'light', () => { delete data.photo; persist(); closeModal(); render(); }),
+    btn('취소', 'light', closeModal),
+    btn('사진 선택', 'dark', () => file.click())
+  );
+}
+function readPhoto(f){
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(1, 700 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    data.photo = c.toDataURL('image/jpeg', .85);
+    URL.revokeObjectURL(url);
+    persist(); closeModal(); render();
+  };
+  img.src = url;
+}
+
+/* ----- 초기화 / PDF ----- */
+$('resetBtn').onclick = () => {
+  if (!confirm('입력한 내용을 전부 지울까요?')) return;
+  data = {};
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  render();
+};
+
+$('pdfBtn').onclick = async () => {
+  const b = $('pdfBtn');
+  b.disabled = true; b.textContent = '만드는 중…';
+  sheet.classList.add('exporting');
+  try {
+    await document.fonts.ready;
+    const canvas = await html2canvas(sheet, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      windowWidth: Math.max(document.documentElement.clientWidth, 1100),
+      onclone: doc => {
+        doc.getElementById('sheet').style.transform = 'none';
+        const bx = doc.getElementById('box');
+        bx.style.width = '1000px'; bx.style.height = 'auto'; bx.style.overflow = 'visible';
+      }
+    });
+    const w = sheet.offsetWidth, h = sheet.offsetHeight;
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: h > w ? 'p' : 'l', unit: 'px', format: [w, h], hotfixes: ['px_scaling'], compress: true });
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+    const name = (data.title || 'profile').replace(/[\\/:*?"<>|]/g, '');
+    pdf.save(`PROFILE_${name}.pdf`);
+  } catch (err) {
+    console.error(err);
+    alert('PDF를 만들지 못했어요. 인터넷 연결(CDN)을 확인해 주세요.');
+  } finally {
+    sheet.classList.remove('exporting');
+    b.disabled = false; b.textContent = 'PDF로 내보내기';
+  }
+};
+
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
